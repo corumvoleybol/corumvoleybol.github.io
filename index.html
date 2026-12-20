@@ -8,11 +8,11 @@
 <style>
 :root{--n:#0b1f3a;--n2:#10294d;--n3:#1a3a66;--o:#ff8a1f;--y:#ffd23f;--w:#fff;--m:#9fb3cf}
 *{box-sizing:border-box}
-body{margin:0;background:var(--n);color:var(--w);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 0}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--n2);border-bottom:3px solid var(--o);position:sticky;top:0;z-index:5}
+body{margin:0;background:var(--n);background-image:repeating-linear-gradient(0deg,#ffffff0d 0 1px,transparent 1px 20px),repeating-linear-gradient(90deg,#ffffff0d 0 1px,transparent 1px 20px);color:var(--w);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 0}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(90deg,var(--n2),var(--n3));border-bottom:3px solid var(--o);position:sticky;top:0;z-index:5}
 main{padding:14px 14px 90px;max-width:640px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--n2);border-top:1px solid var(--n3);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;color:var(--m);padding:14px 4px;font-size:15px}
+nav button{flex:1;background:none;border:0;color:var(--m);padding:8px 4px;font-size:13px;line-height:1.3}
 nav button.on{color:var(--y);font-weight:700;box-shadow:inset 0 3px var(--y)}
 .card{background:var(--n2);border:1px solid var(--n3);border-left:4px solid var(--o);border-radius:10px;padding:12px;margin:0 0 12px}
 .muted{color:var(--m);font-size:14px}
@@ -23,12 +23,14 @@ button.x{background:none;color:var(--m);padding:4px 8px;margin:0}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 .asg{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--n3);font-size:14px}
 .b{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--n3);margin-left:4px}
-.b.ACCEPTED{background:#1d6b3a}.b.EXCUSED{background:#8a2b2b}.b.PENDING{background:#6b5a14}
+.b.ACCEPTED{background:#1d6b3a}.b.EXCUSED{background:#8a2b2b}.b.PENDING{background:#6b5a14}.b.EXCUSE_REQ{background:#a15d00}.b.DENIED{background:#8a2b2b}
+.card.k{border-left-color:#ff7eb6}.card.e{border-left-color:#4da3ff}
+.note{background:#ffd23f22;border-radius:6px;padding:6px 8px;margin:6px 0;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{background:var(--n);color:var(--w);border:1px solid var(--m);margin:0}
 .chip.on{background:var(--y);color:#1a1000;border-color:var(--y)}
 .auth{max-width:380px;margin:auto;padding:28px 18px;text-align:center}
-.logo{font-size:64px}h1{margin:4px 0}
+.logo{font-size:64px;filter:drop-shadow(0 4px 14px #ff8a1f88)}h1{margin:4px 0}
 .seg{display:flex;margin:14px 0}.seg button{flex:1;background:var(--n2);color:var(--m);border-radius:0;margin:0}.seg .on{background:var(--o);color:#1a1000}
 .chk{display:block;text-align:left;margin:8px 0}.chk input{width:auto;margin-right:8px}
 summary{font-weight:700;cursor:pointer}
@@ -47,7 +49,7 @@ const auth=getAuth(app),db=getFirestore(app);
 const CLS={ADAY_HAKEM:"Aday Hakem",IL_HAKEMI:"İl Hakemi",ULUSAL_HAKEM:"Ulusal Hakem",C:"C Klasman",B:"B Klasman",AB:"AB Klasman",A:"A Klasman",UL_ADAY:"Uluslararası Aday Hakem",UL_HAKEM:"Uluslararası Hakem",FIVB:"FIVB onaylı Hakem"};
 const DUTY={BASHAKEM:"Başhakem",YARDIMCI:"Yardımcı Hakem",CIZGI:"Çizgi Hakemi",SKOR:"Skor Hakemi",YAZI:"Yazı Hakemi",GDS:"Gds Hakemi",SAHA:"Saha Müdürü",GOZLEMCI:"Gözlemci"};
 const SL={MORNING:"Sabah",AFTERNOON:"Öğleden sonra",EVENING:"Akşam"};
-const ST={PENDING:"Bekliyor",ACCEPTED:"Kabul edildi",EXCUSED:"Mazeret"};
+const ST={PENDING:"Bekliyor",ACCEPTED:"Kabul edildi",EXCUSE_REQ:"Mazeret talebi",DENIED:"Mazeret reddedildi",EXCUSED:"Mazeret kabul"};
 const CAT=["Minik","Küçük","Yıldız","Genç","Büyük"];
 const T=(p,ms=12000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("Veritabanına ulaşılamadı. Firebase'de Firestore Database oluşturuldu mu?")),ms))]);
 const $=s=>document.querySelector(s);
@@ -60,7 +62,7 @@ let me=null,tab="",D={users:[],matches:[],asg:[],av:{},team:[]},unsubs=[],tu=nul
 
 onAuthStateChanged(auth,u=>{if(busy)return;if(!u){me=null;unsubs.forEach(f=>f());unsubs=[];showAuth()}else start(u).catch(e=>{alert("Hata: "+errMsg(e));signOut(auth)})});
 
-function showAuth(){$("#app").innerHTML=`<div class="auth"><div class="logo">🏐</div><h1>Çorum Voleybol</h1><p class="muted">Hakem Atama Sistemi v4</p>
+function showAuth(){$("#app").innerHTML=`<div class="auth"><div class="logo">🏐</div><h1>Çorum Voleybol</h1><p class="muted">Hakem Atama Sistemi v4.1</p>
 <div class="seg"><button class="${mode=="in"?"on":""}" onclick="setMode('in')">Giriş</button><button class="${mode=="up"?"on":""}" onclick="setMode('up')">Kayıt</button></div>
 ${mode=="up"?`<input id="fn" placeholder="Ad Soyad"><input id="ph" type="tel" placeholder="Telefon">`:""}
 <input id="em" type="email" placeholder="E-posta"><input id="pw" type="password" placeholder="Şifre (en az 6 karakter)">
@@ -118,16 +120,16 @@ async function start(u){
 function render(){
   if(!me)return;
   const adm=me.role!="REFEREE",sup=me.role=="SUPER_ADMIN";
-  const tabs=tab=="wait"?[]:adm?[["matches","Maçlar"],["refs","Hakemler"],...(sup?[["apps","Yöneticiler"]]:[])]:[["duties","Görevlerim"],["avail","Müsaitlik"]];
+  const tabs=tab=="wait"?[]:adm?[["matches","🏐 Maçlar"],["refs","👥 Hakemler"],...(sup?[["apps","🛡️ Yöneticiler"]]:[])]:[["duties","📋 Görevlerim"],["avail","🗓️ Müsaitlik"]];
   const body=tab=="wait"?`<div class="card"><b>Başvurunuz bekleniyor</b><p class="muted">Yönetici hesabınız Süper Admin onayından sonra açılacak.</p></div>`:{matches:vMatches,refs:vRefs,apps:vApps,duties:vDuties,avail:vAvail}[tab]();
   const ae=document.activeElement;if(ae&&/INPUT|SELECT/.test(ae.tagName)&&ae.id&&ae.id!="")return; // yazarken ekranı bozma
-  $("#app").innerHTML=`<header><b>🏐 ${esc(me.fullName)}</b><button class="ghost" onclick="out()">Çıkış</button></header><main>${body}</main><nav>${tabs.map(([k,l])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}</nav>`;
+  $("#app").innerHTML=`<header><b>🏐 ${esc(me.fullName)}</b><button class="ghost" onclick="out()">Çıkış</button></header><main>${body}</main><nav>${tabs.map(([k,l])=>`<button class="${k==tab?"on":""}" onclick="go('${k}')">${l.replace(" ","<br>")}</button>`).join("")}</nav>`;
 }
 
 function vMatches(){
   const ms=[...D.matches].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  return `<details class="card"><summary>➕ Yeni maç oluştur</summary><input id="t1" placeholder="Takım 1"><input id="t2" placeholder="Takım 2"><div class="row"><input id="md" type="date"><input id="mt" type="time"></div><input id="mv" placeholder="Salon adı"><select id="mc">${CAT.map(c=>`<option>${c}</option>`).join("")}</select><button onclick="addMatch()">Maçı oluştur</button></details>`
-  +(ms.map(m=>{const as=D.asg.filter(a=>a.matchId==m.id);return `<div class="card"><b>${esc(m.team1)} vs ${esc(m.team2)}</b><div class="muted">${m.date} - ${m.time} - ${esc(m.venue)} - ${esc(m.category)}</div>${as.map(a=>`<div class="asg"><span>${DUTY[a.duty]}: ${esc(a.refereeName)}<i class="b ${a.status}">${ST[a.status]}</i>${a.excuseNote?`<div class="muted">${esc(a.excuseNote)}</div>`:""}</span><button class="x" onclick="delAsg('${a.id}')">✕</button></div>`).join("")}<div class="row"><button onclick="openAssign('${m.id}')">Hakem Ata</button><button class="ghost" onclick="delMatch('${m.id}')">Sil</button></div></div>`}).join("")||`<p class="muted">Henüz maç yok. Yukarıdan ilk maçı oluşturun.</p>`);
+  return `${D.asg.some(a=>a.status=="EXCUSE_REQ")?`<div class="card" style="border-left-color:var(--y)">⚠️ Bekleyen mazeret talebi: ${D.asg.filter(a=>a.status=="EXCUSE_REQ").length}</div>`:""}<details class="card"><summary>➕ Yeni maç oluştur</summary><input id="t1" placeholder="Takım 1"><input id="t2" placeholder="Takım 2"><div class="row"><input id="md" type="date"><input id="mt" type="time"></div><input id="mv" placeholder="Salon adı"><select id="mg"><option>Kadın</option><option>Erkek</option></select><select id="mc">${CAT.map(c=>`<option>${c}</option>`).join("")}</select><input id="mn" placeholder="Yönetici notu (isteğe bağlı)"><button onclick="addMatch()">Maçı oluştur</button></details>`
+  +(ms.map(m=>{const as=D.asg.filter(a=>a.matchId==m.id);return `<div class="card ${m.gender=="Kadın"?"k":m.gender=="Erkek"?"e":""}"><b>${m.gender=="Kadın"?"♀":m.gender=="Erkek"?"♂":""} ${esc(m.team1)} vs ${esc(m.team2)}</b><div class="muted">📅 ${m.date} 🕖 ${m.time} 📍 ${esc(m.venue)} - ${esc(m.category)}${m.gender?" - "+m.gender:""}</div>${m.note?`<div class="note">📝 ${esc(m.note)}</div>`:""}${as.map(a=>`<div class="asg"><span>${DUTY[a.duty]}: ${esc(a.refereeName)}<i class="b ${a.status}">${ST[a.status]}</i>${a.excuseNote?`<div class="muted">${esc(a.excuseNote)}</div>`:""}</span><span>${a.status=="EXCUSE_REQ"?`<button onclick="decide('${a.id}',true)">Kabul</button><button class="ghost" onclick="decide('${a.id}',false)">Reddet</button>`:""}<button class="x" onclick="delAsg('${a.id}')">✕</button></span></div>`).join("")}<div class="row"><button onclick="openAssign('${m.id}')">Hakem Ata</button><button class="ghost" onclick="editNote('${m.id}')">Not</button><button class="ghost" onclick="delMatch('${m.id}')">Sil</button></div></div>`}).join("")||`<p class="muted">Henüz maç yok. Yukarıdan ilk maçı oluşturun.</p>`);
 }
 function vRefs(){
   const sup=me.role=="SUPER_ADMIN",rs=D.users.filter(u=>u.role=="REFEREE").sort((a,b)=>a.fullName.localeCompare(b.fullName,"tr"));
@@ -138,10 +140,11 @@ function vApps(){
   return as.map(u=>`<div class="card"><b>${esc(u.fullName)}</b><div class="muted">${esc(u.phone)} - ${esc(u.email)}</div><div>${u.isApproved?"Onaylı yönetici":"Onay bekliyor"}</div>${u.isApproved?"":`<button onclick="approve('${u.uid}')">Onayla</button><button class="ghost" onclick="delUser('${u.uid}')">Reddet</button>`}${u.isApproved?`<button class="ghost" onclick="delUser('${u.uid}')">Sil</button>`:""}</div>`).join("")||`<p class="muted">Yönetici başvurusu yok.</p>`;
 }
 function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);navigator.vibrate?.(250);setTimeout(()=>e.remove(),9000)}
+const canExcuse=x=>["PENDING","ACCEPTED"].includes(x.status)&&new Date(x.matchDate+"T"+x.matchTime)-Date.now()>12*36e5;
 const team=x=>{const k=Object.keys(DUTY),o=D.team.filter(t=>t.matchId==x.matchId&&t.id!=x.id&&t.status!="EXCUSED").sort((a,b)=>k.indexOf(a.duty)-k.indexOf(b.duty));return o.length?`<div style="margin-top:6px"><span class="muted">Maçtaki diğer görevliler</span>${o.map(t=>`<div>${DUTY[t.duty]}: ${esc(t.refereeName)}</div>`).join("")}</div>`:""};
 function vDuties(){
   const a=[...D.asg].sort((x,y)=>(x.matchDate+x.matchTime).localeCompare(y.matchDate+y.matchTime));
-  return a.map(x=>`<div class="card"><b>${esc(x.team1)} vs ${esc(x.team2)}</b><div class="muted">${x.matchDate} - ${x.matchTime} - ${esc(x.venue)}</div><div>Görev: <b>${DUTY[x.duty]}</b><i class="b ${x.status}">${ST[x.status]}</i></div>${team(x)}${x.status!="ACCEPTED"?`<button onclick="respond('${x.id}',true)">Kabul Et / Gördüm</button>`:""}${x.status!="EXCUSED"?`<button class="ghost" onclick="respond('${x.id}',false)">Mazeret Bildir</button>`:""}</div>`).join("")||`<p class="muted">Size atanmış görev yok. Müsaitlik sekmesinden boş zamanlarınızı işaretleyin.</p>`;
+  return a.map(x=>`<div class="card"><b>${esc(x.team1)} vs ${esc(x.team2)}</b><div class="muted">📅 ${x.matchDate} 🕖 ${x.matchTime} 📍 ${esc(x.venue)}${x.gender?" - "+x.gender:""}</div><div>Görev: <b>${DUTY[x.duty]}</b><i class="b ${x.status}">${ST[x.status]}</i></div>${team(x)}${["PENDING","DENIED"].includes(x.status)?`<button onclick="respond('${x.id}',true)">Kabul Et / Gördüm</button>`:""}${canExcuse(x)?`<button class="ghost" onclick="respond('${x.id}',false)">Mazeret Bildir</button>`:["PENDING","ACCEPTED"].includes(x.status)?`<div class="muted">Maça 12 saatten az kaldığı için mazeret bildirilemez, yöneticiyle görüşün.</div>`:""}</div>`).join("")||`<p class="muted">Size atanmış görev yok. Müsaitlik sekmesinden boş zamanlarınızı işaretleyin.</p>`;
 }
 function vAvail(){
   let o="";for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);const k=ymd(d),s=D.av[k]||{};
@@ -151,9 +154,9 @@ function vAvail(){
 
 const A={
   setMode:m=>{mode=m;showAuth()},submitAuth,go:t=>{tab=t;render()},out:()=>signOut(auth),
-  async addMatch(){const v=id=>$("#"+id).value.trim(),m={team1:v("t1"),team2:v("t2"),date:v("md"),time:v("mt"),venue:v("mv"),category:v("mc")};
+  async addMatch(){const v=id=>$("#"+id).value.trim(),m={team1:v("t1"),team2:v("t2"),date:v("md"),time:v("mt"),venue:v("mv"),category:v("mc"),gender:v("mg")};
     if(Object.values(m).some(x=>!x))return alert("Tüm alanları doldurun.");
-    await addDoc(collection(db,"matches"),{...m,slot:slotOf(m.time),createdBy:me.uid,createdAt:serverTimestamp()});document.activeElement.blur();render()},
+    await addDoc(collection(db,"matches"),{...m,note:v("mn"),slot:slotOf(m.time),createdBy:me.uid,createdAt:serverTimestamp()});document.activeElement.blur();render()},
   async delMatch(id){if(!confirm("Maç ve atamaları silinsin mi?"))return;for(const a of D.asg.filter(a=>a.matchId==id))await deleteDoc(doc(db,"assignments",a.id));await deleteDoc(doc(db,"matches",id))},
   async delAsg(id){if(confirm("Atama kaldırılsın mı?"))await deleteDoc(doc(db,"assignments",id))},
   async openAssign(mid){
@@ -167,14 +170,18 @@ const A={
       (l.map(u=>`<div class="card"><b>${esc(u.fullName)}</b> <span class="muted">${CLS[u.classification]}</span><div class="row"><select id="d_${u.uid}">${opts(DUTY)}</select><button onclick="assign('${mid}','${u.uid}')">Ata</button></div></div>`).join("")||`<p>Bu saatte müsait hakem yok.</p>`)+`<button class="ghost" style="width:100%" onclick="closeM()">Kapat</button></div>`;
     document.body.appendChild(el)},
   closeM:()=>$("#modal")?.remove(),
-  async assign(mid,uid){const m=D.matches.find(x=>x.id==mid),u=D.users.find(x=>x.uid==uid);
-    await addDoc(collection(db,"assignments"),{matchId:mid,refereeId:uid,refereeName:u.fullName,refereeClassification:u.classification,duty:$("#d_"+uid).value,status:"PENDING",excuseNote:"",matchDate:m.date,matchTime:m.time,team1:m.team1,team2:m.team2,venue:m.venue,assignedBy:me.uid,createdAt:serverTimestamp()});
+  async assign(mid,uid){const m=D.matches.find(x=>x.id==mid),u=D.users.find(x=>x.uid==uid),duty=$("#d_"+uid).value;
+    const same=D.asg.filter(a=>a.matchId==mid&&a.status!="EXCUSED"&&a.duty==duty).length,mx=duty=="CIZGI"?4:1;
+    if(same>=mx)return alert(`Bu maça en fazla ${mx} ${DUTY[duty]} atanabilir.`);
+    await addDoc(collection(db,"assignments"),{matchId:mid,refereeId:uid,refereeName:u.fullName,refereeClassification:u.classification,duty,gender:m.gender||"",status:"PENDING",excuseNote:"",matchDate:m.date,matchTime:m.time,team1:m.team1,team2:m.team2,venue:m.venue,assignedBy:me.uid,createdAt:serverTimestamp()});
     A.closeM()},
+  decide:(id,ok)=>updateDoc(doc(db,"assignments",id),{status:ok?"EXCUSED":"DENIED"}),
+  async editNote(id){const m=D.matches.find(x=>x.id==id),n=prompt("Yönetici notu (boş bırakırsanız silinir):",m.note||"");if(n!==null)await updateDoc(doc(db,"matches",id),{note:n.trim()})},
   setCls:(id,c)=>updateDoc(doc(db,"users",id),{classification:c}),
   approve:id=>updateDoc(doc(db,"users",id),{isApproved:true}),
   async delUser(id){if(!confirm("Bu kullanıcı silinsin mi?"))return;for(const a of D.asg.filter(a=>a.refereeId==id))await deleteDoc(doc(db,"assignments",a.id));await deleteDoc(doc(db,"users",id))},
   async respond(id,ok){let note="";if(!ok){note=prompt("Mazeretiniz nedir?");if(note===null)return}
-    await updateDoc(doc(db,"assignments",id),{status:ok?"ACCEPTED":"EXCUSED",excuseNote:note,respondedAt:serverTimestamp()})},
+    await updateDoc(doc(db,"assignments",id),{status:ok?"ACCEPTED":"EXCUSE_REQ",excuseNote:note,respondedAt:serverTimestamp()})},
   async tg(k,x){const s={MORNING:false,AFTERNOON:false,EVENING:false,...(D.av[k]||{})};
     if(x=="ALL"){const v=!Object.values(s).every(Boolean);for(const y in s)s[y]=v}else s[x]=!s[x];
     D.av[k]=s;render();await setDoc(doc(db,"availability",me.uid+"_"+k),{refereeId:me.uid,date:k,slots:s})}
